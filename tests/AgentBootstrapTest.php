@@ -502,6 +502,33 @@ final class AgentBootstrapTest extends TestCase
         $this->assertSame($key, (string) file_get_contents($this->gravRoot . '/_guard/keys/agent.key.php'));
     }
 
+    /**
+     * A site built in Docker and copied to a host with open_basedir: the
+     * agent's config names /var/www/html, outside the allowed paths. Looking
+     * at it made PHP warn, which Grav turns into "An unexpected error
+     * occurred.", so the Guard page never loaded to offer the fix.
+     *
+     * @runInSeparateProcess
+     */
+    public function testAFolderOutsideOpenBasedirReadsAsMovedWithoutAWarning(): void
+    {
+        $boot = $this->installedAgent();
+        $file = $this->gravRoot . '/_guard/data/config.php';
+        $config = include $file;
+        $config['grav_root'] = '/var/www/html';
+        file_put_contents($file, '<?php return ' . var_export($config, true) . ";\n");
+
+        $temp = sys_get_temp_dir();
+        ini_set('open_basedir', implode(PATH_SEPARATOR, array_unique([$temp, (string) realpath($temp), dirname(__DIR__)])));
+
+        $settings = $boot->agentSettings('https://acletta.example/');
+
+        $this->assertNotNull($settings);
+        $this->assertSame('/var/www/html', $settings['grav_root']);
+        $this->assertFalse($settings['root_ok']);
+        $this->assertSame(realpath($this->gravRoot), $settings['expected_root']);
+    }
+
     public function testFixSettingsKeepsAnAddressItCannotUse(): void
     {
         $boot = $this->installedAgent();

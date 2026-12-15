@@ -1,3 +1,9 @@
+# v1.0.10
+## 12/15/2026
+
+1. [](#bugfix)
+    * The Guard page showed "An unexpected error occurred." on a site copied from another server, such as a site built in Docker and moved to a host that uses open_basedir, with its `_guard` folder copied along. The Guard Agent there still named the old server's Grav folder, and checking a folder PHP isn't allowed to look at raised the error. The page now loads, says the agent's Grav folder doesn't match the site, and offers **Fix agent settings**
+
 # v1.0.9
 ## 11/17/2026
 

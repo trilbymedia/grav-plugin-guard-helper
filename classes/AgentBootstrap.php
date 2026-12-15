@@ -877,7 +877,7 @@ final class AgentBootstrap
         $url = isset($config['site_url']) && is_string($config['site_url']) && $config['site_url'] !== '' ? $config['site_url'] : null;
         $expectedRoot = $this->realGravRoot();
         $expectedUrl = self::siteUrl($siteUrl);
-        $realRoot = $root !== null && is_dir($root) ? realpath($root) : false;
+        $realRoot = $root !== null ? self::realDir($root) : false;
 
         return [
             'grav_root' => $root,
@@ -889,6 +889,36 @@ final class AgentBootstrap
             // (pinSiteUrl()); one it has that differs is for the admin to fix.
             'url_ok' => $expectedUrl === null || $url === null || rtrim($url, '/') === $expectedUrl,
         ];
+    }
+
+    /**
+     * The real path of a folder the agent's config names, or false when it
+     * isn't a folder this PHP can see. The folder can be one from another
+     * machine: a site built in Docker at /var/www/html and then copied to its
+     * host with _guard in it. Under open_basedir PHP warns about any path
+     * outside the allowed ones, and Grav turns that warning into an error
+     * that stops the Guard page loading, so such a path is never touched.
+     *
+     * @return string|false
+     */
+    private static function realDir(string $path)
+    {
+        $allowed = (string) ini_get('open_basedir');
+        if ($allowed !== '' && $path[0] === '/') {
+            $inside = false;
+            foreach (explode(PATH_SEPARATOR, $allowed) as $base) {
+                $base = trim($base);
+                if ($base !== '' && $base[0] === '/' && strpos($path, $base) === 0) {
+                    $inside = true;
+                    break;
+                }
+            }
+            if (!$inside) {
+                return false;
+            }
+        }
+
+        return @is_dir($path) ? @realpath($path) : false;
     }
 
     /**
